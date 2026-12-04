@@ -1,10 +1,12 @@
 import { executeTool } from "../src/engines.js";
+import { CoolingLoadSchema } from "../src/schemas/cooling.js";
 import { CommissioningPlanSchema } from "../src/schemas/commissioning.js";
 import { RackDensitySchema } from "../src/schemas/rack-density.js";
 import {
   MAX_COOLING_TYPE_LENGTH,
   MAX_CUSTOM_SYSTEMS,
   MAX_INCLUDE_LEVELS,
+  MAX_LIGHTING_AREA_SQFT,
   MAX_SYSTEM_NAME_LENGTH,
 } from "../src/schemas/limits.js";
 
@@ -104,6 +106,16 @@ describe("input limits: boundaries", () => {
     });
     expect(at.success).toBe(true);
     expect(over.success).toBe(false);
+  });
+
+  it("bounds cooling lighting_area_sqft", () => {
+    const cooling = { it_load_kw: 100, pue: 1.5 };
+    expect(
+      CoolingLoadSchema.safeParse({ ...cooling, lighting_area_sqft: MAX_LIGHTING_AREA_SQFT }).success
+    ).toBe(true);
+    expect(
+      CoolingLoadSchema.safeParse({ ...cooling, lighting_area_sqft: MAX_LIGHTING_AREA_SQFT + 1 }).success
+    ).toBe(false);
   });
 
   it("bounds rack density cooling_type", () => {

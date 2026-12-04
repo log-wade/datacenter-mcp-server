@@ -72,8 +72,9 @@ Array and free-text inputs are bounded so oversized payloads are rejected immedi
 
 | Tool | Field | Limit |
 | --- | --- | --- |
-| `dc_generate_commissioning_plan` | `include_levels` | 1-10 entries (each an integer 1-5) |
+| `dc_generate_commissioning_plan` | `include_levels` | 1-5 entries (each an integer 1-5) |
 | `dc_generate_commissioning_plan` | `custom_systems` | up to 100 entries, each up to 200 characters |
+| `dc_calculate_cooling_load` | `lighting_area_sqft` | 0 to 1,000,000 sq ft |
 | `dc_analyze_rack_density` | `cooling_type` | up to 200 characters |
 
 ## Engineering Standards
