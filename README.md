@@ -66,6 +66,16 @@ Size UPS modules and battery systems with N/N+1/2N/2N+1 redundancy. Compares VRL
 ### dc_reference_lookup
 Query ASHRAE standards, Uptime Institute tier requirements, and industry best practices for data center design and operations.
 
+## Input Limits
+
+Array and free-text inputs are bounded so oversized payloads are rejected immediately (see `src/schemas/limits.ts`):
+
+| Tool | Field | Limit |
+| --- | --- | --- |
+| `dc_generate_commissioning_plan` | `include_levels` | 1-10 entries (each an integer 1-5) |
+| `dc_generate_commissioning_plan` | `custom_systems` | up to 100 entries, each up to 200 characters |
+| `dc_analyze_rack_density` | `cooling_type` | up to 200 characters |
+
 ## Engineering Standards
 
 All calculations comply with:

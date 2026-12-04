@@ -1,5 +1,6 @@
 // datacenter-mcp-server/src/schemas/rack-density.ts
 import { z } from "zod";
+import { MAX_COOLING_TYPE_LENGTH } from "./limits.js";
 
 export const RackDensitySchema = z.object({
   rack_count: z.number()
@@ -11,7 +12,7 @@ export const RackDensitySchema = z.object({
   floor_area_sqft: z.number()
     .positive().max(1000000).optional()
     .describe("Total white space floor area in square feet (for W/sqft calculation)"),
-  cooling_type: z.string().optional()
+  cooling_type: z.string().max(MAX_COOLING_TYPE_LENGTH).optional()
     .describe("Current or planned cooling type (e.g., 'air-cooled DX', 'chilled water', 'rear-door heat exchanger')"),
 }).strict();
 
