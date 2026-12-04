@@ -1,0 +1,2144 @@
+{
+  "tool_definitions": [
+    {
+      "name": "dc_calculate_cooling_load",
+      "description": "Calculate total cooling load for a data center facility based on IT load, PUE, and environmental factors. Returns kW, tons, BTU/hr, airflow CFM, PUE rating, and recommendations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "it_load_kw": {
+            "description": "Total IT electrical load in kilowatts (kW)",
+            "type": "number"
+          },
+          "pue": {
+            "description": "Power Usage Effectiveness — ratio of total facility power to IT power (typically 1.2-1.8)",
+            "type": "number"
+          },
+          "safety_factor": {
+            "description": "Design safety factor applied to cooling capacity (default: 1.15 = 15% margin)",
+            "default": 1.15,
+            "type": "number"
+          },
+          "lighting_area_sqft": {
+            "description": "White space floor area in square feet (for lighting/misc heat gain calculation)",
+            "default": 0,
+            "type": "number"
+          },
+          "include_humidification": {
+            "description": "Whether to include humidification load in calculation (adds ~7%)",
+            "default": false,
+            "type": "boolean"
+          },
+          "altitude_ft": {
+            "description": "Site altitude in feet above sea level (equipment derating applied above 5,000 ft)",
+            "default": 0,
+            "type": "number"
+          },
+          "design_outdoor_temp_f": {
+            "description": "Design outdoor dry-bulb temperature in Fahrenheit (ASHRAE 0.4% cooling design day)",
+            "default": 95,
+            "type": "number"
+          }
+        },
+        "required": [
+          "it_load_kw",
+          "pue"
+        ]
+      }
+    },
+    {
+      "name": "dc_analyze_power_redundancy",
+      "description": "Analyze power redundancy configuration (N, N+1, 2N, 2N+1). Returns UPS module count/sizing, generator capacity, PDU requirements, efficiency chain, and maintainability assessment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "it_load_kw": {
+            "description": "Total IT electrical load in kilowatts (kW)",
+            "type": "number"
+          },
+          "redundancy_config": {
+            "description": "Power redundancy configuration: N (none), N+1 (one spare), 2N (fully redundant), 2N+1 (redundant + spare)",
+            "type": "string",
+            "enum": [
+              "N",
+              "N+1",
+              "2N",
+              "2N+1"
+            ]
+          },
+          "ups_module_size_kw": {
+            "description": "Individual UPS module capacity in kW (default: 500 kW)",
+            "default": 500,
+            "type": "number"
+          },
+          "generator_size_kw": {
+            "description": "Individual generator capacity in kW (default: 2000 kW / 2500 kVA)",
+            "default": 2000,
+            "type": "number"
+          },
+          "ups_efficiency": {
+            "description": "UPS efficiency at operating load (default: 0.95 = 95%)",
+            "default": 0.95,
+            "type": "number"
+          },
+          "pdu_efficiency": {
+            "description": "Power distribution unit efficiency (default: 0.98 = 98%)",
+            "default": 0.98,
+            "type": "number"
+          },
+          "transformer_efficiency": {
+            "description": "Transformer efficiency (default: 0.985 = 98.5%)",
+            "default": 0.985,
+            "type": "number"
+          }
+        },
+        "required": [
+          "it_load_kw",
+          "redundancy_config"
+        ]
+      }
+    },
+    {
+      "name": "dc_assess_tier_classification",
+      "description": "Assess facility tier against Uptime Institute Tier I–IV standards with gap analysis and upgrade paths.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target_tier": {
+            "description": "Target Uptime Institute Tier level (1-4)",
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "power_redundancy": {
+            "description": "Current power redundancy configuration",
+            "type": "string",
+            "enum": [
+              "N",
+              "N+1",
+              "2N",
+              "2N+1"
+            ]
+          },
+          "cooling_redundancy": {
+            "description": "Current cooling redundancy configuration",
+            "type": "string",
+            "enum": [
+              "N",
+              "N+1",
+              "2N",
+              "2N+1"
+            ]
+          },
+          "distribution_paths": {
+            "description": "Number of independent power distribution paths to IT equipment",
+            "type": "number"
+          },
+          "concurrently_maintainable": {
+            "description": "Whether any capacity component can be maintained without impacting IT load",
+            "type": "boolean"
+          },
+          "fault_tolerant": {
+            "description": "Whether any single component failure is automatically handled without IT impact",
+            "type": "boolean"
+          },
+          "generator_backed": {
+            "description": "Whether the facility has generator backup power",
+            "type": "boolean"
+          },
+          "ups_runtime_minutes": {
+            "description": "UPS battery runtime in minutes at full load (default: 10 min)",
+            "default": 10,
+            "type": "number"
+          },
+          "fire_suppression": {
+            "description": "Whether clean agent fire suppression is installed in the IT space",
+            "default": false,
+            "type": "boolean"
+          },
+          "monitoring_system": {
+            "description": "Whether BMS/DCIM monitoring system is installed",
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target_tier",
+          "power_redundancy",
+          "cooling_redundancy",
+          "distribution_paths",
+          "concurrently_maintainable",
+          "fault_tolerant",
+          "generator_backed"
+        ]
+      }
+    },
+    {
+      "name": "dc_generate_commissioning_plan",
+      "description": "Generate a commissioning plan with ASHRAE levels, test scripts, timelines, and resource requirements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "facility_size_kw": {
+            "description": "Total IT design capacity of the facility in kW",
+            "type": "number"
+          },
+          "tier_level": {
+            "description": "Target Uptime Institute Tier level (affects test complexity and duration)",
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "include_levels": {
+            "description": "Commissioning levels to include: 1=Factory Witness, 2=Component Verification, 3=System Verification, 4=Integrated Systems, 5=Operational Sustainability",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "custom_systems": {
+            "description": "Optional list of specific systems to commission (defaults to standard MEP systems)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "facility_size_kw",
+          "tier_level",
+          "include_levels"
+        ]
+      }
+    },
+    {
+      "name": "dc_analyze_rack_density",
+      "description": "Analyze rack power density, floor loading, and cooling requirements for a data center deployment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "rack_count": {
+            "description": "Total number of IT racks / cabinets",
+            "type": "number"
+          },
+          "avg_kw_per_rack": {
+            "description": "Average power draw per rack in kW (e.g., 8 for typical enterprise, 40+ for GPU/HPC)",
+            "type": "number"
+          },
+          "floor_area_sqft": {
+            "description": "Total white space floor area in square feet (for W/sqft calculation)",
+            "type": "number"
+          },
+          "cooling_type": {
+            "description": "Current or planned cooling type (e.g., 'air-cooled DX', 'chilled water', 'rear-door heat exchanger')",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rack_count",
+          "avg_kw_per_rack"
+        ]
+      }
+    },
+    {
+      "name": "dc_gpu_cooling_optimizer",
+      "description": "Optimize GPU cluster cooling for H100, A100, H200, B200, or GB200 deployments. Returns thermal load, cooling strategy, and facility impact.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu_count": {
+            "description": "Total number of GPU accelerators in the deployment",
+            "type": "number"
+          },
+          "gpu_model": {
+            "description": "GPU model for TDP lookup: H100 (700W), A100 (400W), H200 (700W), B200 (1000W), GB200 (1200W)",
+            "type": "string",
+            "enum": [
+              "H100",
+              "A100",
+              "H200",
+              "B200",
+              "GB200"
+            ]
+          },
+          "rack_count": {
+            "description": "Number of racks in the GPU deployment",
+            "type": "number"
+          },
+          "cooling_type": {
+            "description": "Cooling strategy: air (traditional), rear_door (15-30 kW/rack), direct_liquid (30-60 kW/rack), immersion (>60 kW/rack)",
+            "type": "string",
+            "enum": [
+              "air",
+              "direct_liquid",
+              "rear_door",
+              "immersion"
+            ]
+          },
+          "ambient_temp_f": {
+            "description": "Ambient supply air temperature in Fahrenheit (typical: 72-75°F)",
+            "type": "number"
+          },
+          "pue_target": {
+            "description": "Target Power Usage Effectiveness for facility evaluation",
+            "type": "number"
+          },
+          "electricity_cost_per_kwh": {
+            "description": "Average electricity cost in $/kWh (default: $0.08)",
+            "default": 0.08,
+            "type": "number"
+          }
+        },
+        "required": [
+          "gpu_count",
+          "gpu_model",
+          "rack_count",
+          "cooling_type",
+          "ambient_temp_f",
+          "pue_target"
+        ]
+      }
+    },
+    {
+      "name": "dc_ups_battery_sizing",
+      "description": "Size UPS and battery systems with IEEE 485 rate/aging derating. Returns module count, footprint, and lifecycle cost.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "critical_load_kw": {
+            "description": "Critical IT load requiring UPS protection in kilowatts",
+            "type": "number"
+          },
+          "redundancy": {
+            "description": "UPS redundancy configuration: N (no redundancy), N+1 (single fault tolerance), 2N (parallel dual), 2N+1 (enhanced parallel)",
+            "type": "string",
+            "enum": [
+              "N",
+              "N+1",
+              "2N",
+              "2N+1"
+            ]
+          },
+          "runtime_minutes": {
+            "description": "Required UPS battery runtime in minutes (typical: 5-15 min for generator start, 30+ for extended runtime)",
+            "type": "number"
+          },
+          "battery_type": {
+            "description": "Battery technology: VRLA (traditional lead-acid), lithium_ion (LiFePO4 modern)",
+            "type": "string",
+            "enum": [
+              "VRLA",
+              "lithium_ion"
+            ]
+          },
+          "ups_efficiency": {
+            "description": "UPS rectifier/inverter efficiency at rated load (default: 0.96 = 96%)",
+            "default": 0.96,
+            "type": "number"
+          },
+          "growth_factor": {
+            "description": "Design growth factor for future expansion (default: 1.2 = 20% growth margin)",
+            "default": 1.2,
+            "type": "number"
+          },
+          "aging_factor": {
+            "description": "End-of-life aging factor per IEEE 485 practice (default: 1.25 — batteries must meet load at end of life)",
+            "default": 1.25,
+            "type": "number"
+          }
+        },
+        "required": [
+          "critical_load_kw",
+          "redundancy",
+          "runtime_minutes",
+          "battery_type"
+        ]
+      }
+    },
+    {
+      "name": "dc_reference_lookup",
+      "description": "Look up reference data: tier_requirements, pue_benchmarks, rack_density, or commissioning_phases.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "description": "Reference data category: \"tier_requirements\", \"pue_benchmarks\", \"rack_density\", or \"commissioning_phases\"",
+            "type": "string",
+            "enum": [
+              "tier_requirements",
+              "pue_benchmarks",
+              "rack_density",
+              "commissioning_phases"
+            ]
+          },
+          "tier": {
+            "description": "Optional tier level (1-4) when category is tier_requirements",
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        },
+        "required": [
+          "category"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "tool": "dc_calculate_cooling_load",
+      "args": {
+        "it_load_kw": 2000,
+        "pue": 1.4
+      },
+      "output": {
+        "it_load_kw": 2000,
+        "total_facility_load_kw": 2800,
+        "cooling_load_kw": 2852,
+        "cooling_load_tons": 810.92,
+        "cooling_load_btu": 9731024,
+        "estimated_airflow_cfm": 324367,
+        "pue": 1.4,
+        "pue_rating": "Industry average (average)",
+        "safety_factor": 1.15,
+        "recommendations": [
+          "Facility PUE is good. Consider hot/cold aisle containment and variable-speed fans for further optimization",
+          "For loads above 500 kW in warm climates, evaluate chilled water systems over DX for efficiency at scale",
+          "At this scale, consider central chilled water plant with N+1 chillers and thermal energy storage"
+        ]
+      }
+    },
+    {
+      "tool": "dc_calculate_cooling_load",
+      "args": {
+        "it_load_kw": 500,
+        "pue": 1.5,
+        "altitude_ft": 6000,
+        "include_humidification": true,
+        "lighting_area_sqft": 10000,
+        "safety_factor": 1.2,
+        "design_outdoor_temp_f": 105
+      },
+      "output": {
+        "it_load_kw": 500,
+        "total_facility_load_kw": 750,
+        "cooling_load_kw": 865.08,
+        "cooling_load_tons": 245.97,
+        "cooling_load_btu": 2951649,
+        "estimated_airflow_cfm": 98388,
+        "pue": 1.5,
+        "pue_rating": "Industry average (average)",
+        "safety_factor": 1.2,
+        "altitude_derating": 0.99,
+        "recommendations": [
+          "Altitude derating of 1.0% applied. Ensure all mechanical equipment is rated for 6000 ft elevation",
+          "At this scale, consider central chilled water plant with N+1 chillers and thermal energy storage",
+          "Humidification load included. Consider widening acceptable humidity range (ASHRAE A1: 20-80% RH) to reduce humidification energy"
+        ]
+      }
+    },
+    {
+      "tool": "dc_analyze_power_redundancy",
+      "args": {
+        "it_load_kw": 800,
+        "redundancy_config": "2N+1"
+      },
+      "output": {
+        "it_load_kw": 800,
+        "redundancy_config": "2N+1",
+        "total_ups_capacity_kw": 2500,
+        "ups_module_count": 5,
+        "ups_module_size_kw": 500,
+        "ups_load_percentage": 32,
+        "generator_count": 3,
+        "generator_size_kw": 2000,
+        "total_generator_capacity_kw": 6000,
+        "total_electrical_loss_kw": 72.38,
+        "electrical_efficiency_pct": 91.7,
+        "pdu_count": 5,
+        "switchgear_feeds": 2,
+        "concurrent_maintainability": true,
+        "fault_tolerant": true,
+        "recommendations": [
+          "2N configuration supports concurrent maintenance and fault tolerance. Ensure automatic transfer switches (ATS) are tested quarterly",
+          "Consider static transfer switches (STS) at rack level for sub-cycle transfer between power paths"
+        ]
+      }
+    },
+    {
+      "tool": "dc_analyze_power_redundancy",
+      "args": {
+        "it_load_kw": 3000,
+        "redundancy_config": "N+1",
+        "ups_module_size_kw": 750,
+        "generator_size_kw": 2500,
+        "ups_efficiency": 0.96
+      },
+      "output": {
+        "it_load_kw": 3000,
+        "redundancy_config": "N+1",
+        "total_ups_capacity_kw": 3750,
+        "ups_module_count": 5,
+        "ups_module_size_kw": 750,
+        "ups_load_percentage": 80,
+        "generator_count": 3,
+        "generator_size_kw": 2500,
+        "total_generator_capacity_kw": 7500,
+        "total_electrical_loss_kw": 237.34,
+        "electrical_efficiency_pct": 92.67,
+        "pdu_count": 5,
+        "switchgear_feeds": 1,
+        "concurrent_maintainability": false,
+        "fault_tolerant": false,
+        "recommendations": [
+          "For critical loads above 1 MW, consider 2N configuration for concurrent maintainability"
+        ]
+      }
+    },
+    {
+      "tool": "dc_assess_tier_classification",
+      "args": {
+        "target_tier": 3,
+        "power_redundancy": "N+1",
+        "cooling_redundancy": "N+1",
+        "distribution_paths": 2,
+        "concurrently_maintainable": true,
+        "fault_tolerant": false,
+        "generator_backed": true
+      },
+      "output": {
+        "target_tier": 3,
+        "target_tier_name": "Tier III — Concurrently Maintainable",
+        "achieved_tier": 3,
+        "achieved_tier_name": "Tier III — Concurrently Maintainable",
+        "meets_target": true,
+        "expected_uptime": 99.982,
+        "expected_annual_downtime_hours": 1.6,
+        "gaps": [
+          {
+            "requirement": "Fire suppression system",
+            "target_value": "Required for Tier III+",
+            "current_value": "Not installed",
+            "severity": "major"
+          },
+          {
+            "requirement": "BMS/DCIM monitoring",
+            "target_value": "Required for Tier II+",
+            "current_value": "Not installed",
+            "severity": "minor"
+          }
+        ],
+        "estimated_cost_per_kw": "$15,000-$22,000",
+        "recommendations": [
+          "Infrastructure meets Tier 3 requirements. Consider Uptime Institute certification for third-party validation"
+        ]
+      }
+    },
+    {
+      "tool": "dc_assess_tier_classification",
+      "args": {
+        "target_tier": 4,
+        "power_redundancy": "N",
+        "cooling_redundancy": "N",
+        "distribution_paths": 1,
+        "concurrently_maintainable": false,
+        "fault_tolerant": false,
+        "generator_backed": false,
+        "ups_runtime_minutes": 5,
+        "fire_suppression": true,
+        "monitoring_system": true
+      },
+      "output": {
+        "target_tier": 4,
+        "target_tier_name": "Tier IV — Fault Tolerant",
+        "achieved_tier": 1,
+        "achieved_tier_name": "Tier I — Basic Site Infrastructure",
+        "meets_target": false,
+        "expected_uptime": 99.671,
+        "expected_annual_downtime_hours": 28.8,
+        "gaps": [
+          {
+            "requirement": "Power redundancy",
+            "target_value": "2N or 2(N+1)",
+            "current_value": "N",
+            "severity": "critical"
+          },
+          {
+            "requirement": "Cooling redundancy",
+            "target_value": "2N or 2(N+1)",
+            "current_value": "N",
+            "severity": "critical"
+          },
+          {
+            "requirement": "Distribution paths",
+            "target_value": "2",
+            "current_value": "1",
+            "severity": "critical"
+          },
+          {
+            "requirement": "Concurrent maintainability",
+            "target_value": "Required",
+            "current_value": "Not available",
+            "severity": "critical"
+          },
+          {
+            "requirement": "Fault tolerance",
+            "target_value": "Required",
+            "current_value": "Not available",
+            "severity": "critical"
+          },
+          {
+            "requirement": "Generator backup",
+            "target_value": "Required",
+            "current_value": "Not available",
+            "severity": "critical"
+          },
+          {
+            "requirement": "UPS runtime",
+            "target_value": "≥10 minutes",
+            "current_value": "5 minutes",
+            "severity": "major"
+          }
+        ],
+        "estimated_cost_per_kw": "$22,000-$35,000",
+        "recommendations": [
+          "Current infrastructure achieves Tier 1 (Tier I — Basic Site Infrastructure), falling short of Tier 4 target",
+          "6 critical gap(s) must be addressed: Power redundancy, Cooling redundancy, Distribution paths, Concurrent maintainability, Fault tolerance, Generator backup",
+          "Dual distribution paths are essential for Tier III+. This typically requires two independent utility feeds and separate electrical paths to each rack",
+          "Tier IV fault tolerance requires that any single component failure or maintenance event does NOT impact IT operations. This demands 2N or 2(N+1) for all critical systems"
+        ]
+      }
+    },
+    {
+      "tool": "dc_generate_commissioning_plan",
+      "args": {
+        "facility_size_kw": 5000,
+        "tier_level": 3,
+        "include_levels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "output": {
+        "facility_size_kw": 5000,
+        "tier_level": 3,
+        "phases": [
+          {
+            "id": "L1",
+            "name": "Level 1 — Factory Witness Testing",
+            "duration_weeks": 4,
+            "description": "Witness testing at manufacturer's facility",
+            "test_procedures": [
+              {
+                "id": "L1-001",
+                "name": "Factory witness test — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-002",
+                "name": "Factory witness test — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-003",
+                "name": "Factory witness test — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-004",
+                "name": "Factory witness test — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-005",
+                "name": "Factory witness test — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-006",
+                "name": "Factory witness test — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-007",
+                "name": "Factory witness test — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-008",
+                "name": "Factory witness test — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-009",
+                "name": "Factory witness test — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-010",
+                "name": "Factory witness test — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              },
+              {
+                "id": "L1-011",
+                "name": "Factory witness test — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "Equipment order confirmed",
+                  "Test plan approved"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "L2",
+            "name": "Level 2 — Component Verification",
+            "duration_weeks": 8,
+            "description": "Verify individual component installation and startup",
+            "test_procedures": [
+              {
+                "id": "L2-001",
+                "name": "Installation verification — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-001a",
+                "name": "Startup & point-to-point — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-001 complete"
+                ]
+              },
+              {
+                "id": "L2-002",
+                "name": "Installation verification — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-002a",
+                "name": "Startup & point-to-point — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-002 complete"
+                ]
+              },
+              {
+                "id": "L2-003",
+                "name": "Installation verification — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-003a",
+                "name": "Startup & point-to-point — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-003 complete"
+                ]
+              },
+              {
+                "id": "L2-004",
+                "name": "Installation verification — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-004a",
+                "name": "Startup & point-to-point — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-004 complete"
+                ]
+              },
+              {
+                "id": "L2-005",
+                "name": "Installation verification — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-005a",
+                "name": "Startup & point-to-point — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-005 complete"
+                ]
+              },
+              {
+                "id": "L2-006",
+                "name": "Installation verification — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-006a",
+                "name": "Startup & point-to-point — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-006 complete"
+                ]
+              },
+              {
+                "id": "L2-007",
+                "name": "Installation verification — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-007a",
+                "name": "Startup & point-to-point — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-007 complete"
+                ]
+              },
+              {
+                "id": "L2-008",
+                "name": "Installation verification — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-008a",
+                "name": "Startup & point-to-point — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-008 complete"
+                ]
+              },
+              {
+                "id": "L2-009",
+                "name": "Installation verification — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-009a",
+                "name": "Startup & point-to-point — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-009 complete"
+                ]
+              },
+              {
+                "id": "L2-010",
+                "name": "Installation verification — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-010a",
+                "name": "Startup & point-to-point — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-010 complete"
+                ]
+              },
+              {
+                "id": "L2-011",
+                "name": "Installation verification — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-011a",
+                "name": "Startup & point-to-point — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-011 complete"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "L3",
+            "name": "Level 3 — System Verification",
+            "duration_weeks": 11,
+            "description": "System-level functional performance testing",
+            "test_procedures": [
+              {
+                "id": "L3-001",
+                "name": "Functional performance test — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-002",
+                "name": "Functional performance test — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-003",
+                "name": "Functional performance test — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-004",
+                "name": "Functional performance test — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-005",
+                "name": "Functional performance test — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-006",
+                "name": "Functional performance test — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-007",
+                "name": "Functional performance test — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-008",
+                "name": "Functional performance test — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-009",
+                "name": "Functional performance test — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-010",
+                "name": "Functional performance test — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-011",
+                "name": "Functional performance test — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "L4",
+            "name": "Level 4 — Integrated Systems Testing",
+            "duration_weeks": 15,
+            "description": "Multi-system integrated testing under simulated load",
+            "test_procedures": [
+              {
+                "id": "L4-001",
+                "name": "Integrated systems test — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-001b",
+                "name": "Concurrent maintenance simulation — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-001 complete"
+                ]
+              },
+              {
+                "id": "L4-002",
+                "name": "Integrated systems test — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-002b",
+                "name": "Concurrent maintenance simulation — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-002 complete"
+                ]
+              },
+              {
+                "id": "L4-003",
+                "name": "Integrated systems test — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-003b",
+                "name": "Concurrent maintenance simulation — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-003 complete"
+                ]
+              },
+              {
+                "id": "L4-004",
+                "name": "Integrated systems test — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-004b",
+                "name": "Concurrent maintenance simulation — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-004 complete"
+                ]
+              },
+              {
+                "id": "L4-005",
+                "name": "Integrated systems test — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-005b",
+                "name": "Concurrent maintenance simulation — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-005 complete"
+                ]
+              },
+              {
+                "id": "L4-006",
+                "name": "Integrated systems test — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-006b",
+                "name": "Concurrent maintenance simulation — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-006 complete"
+                ]
+              },
+              {
+                "id": "L4-007",
+                "name": "Integrated systems test — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-007b",
+                "name": "Concurrent maintenance simulation — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-007 complete"
+                ]
+              },
+              {
+                "id": "L4-008",
+                "name": "Integrated systems test — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-008b",
+                "name": "Concurrent maintenance simulation — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-008 complete"
+                ]
+              },
+              {
+                "id": "L4-009",
+                "name": "Integrated systems test — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-009b",
+                "name": "Concurrent maintenance simulation — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-009 complete"
+                ]
+              },
+              {
+                "id": "L4-010",
+                "name": "Integrated systems test — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-010b",
+                "name": "Concurrent maintenance simulation — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-010 complete"
+                ]
+              },
+              {
+                "id": "L4-011",
+                "name": "Integrated systems test — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 12,
+                "prerequisites": [
+                  "All L3 tests complete",
+                  "Load bank available"
+                ]
+              },
+              {
+                "id": "L4-011b",
+                "name": "Concurrent maintenance simulation — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L4-011 complete"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "L5",
+            "name": "Level 5 — Operational Sustainability",
+            "duration_weeks": 95,
+            "description": "Ongoing monitoring and seasonal performance verification",
+            "test_procedures": [
+              {
+                "id": "L5-001",
+                "name": "Seasonal performance verification — Electrical — Switchgear & Distribution",
+                "system": "Electrical — Switchgear & Distribution",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-002",
+                "name": "Seasonal performance verification — Electrical — UPS Systems",
+                "system": "Electrical — UPS Systems",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-003",
+                "name": "Seasonal performance verification — Electrical — Generator Systems",
+                "system": "Electrical — Generator Systems",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-004",
+                "name": "Seasonal performance verification — Electrical — Automatic Transfer Switches",
+                "system": "Electrical — Automatic Transfer Switches",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-005",
+                "name": "Seasonal performance verification — Mechanical — Chilled Water Plant",
+                "system": "Mechanical — Chilled Water Plant",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-006",
+                "name": "Seasonal performance verification — Mechanical — CRAH/CRAC Units",
+                "system": "Mechanical — CRAH/CRAC Units",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-007",
+                "name": "Seasonal performance verification — Mechanical — Pumps & Piping",
+                "system": "Mechanical — Pumps & Piping",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-008",
+                "name": "Seasonal performance verification — Controls — Building Management System (BMS)",
+                "system": "Controls — Building Management System (BMS)",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-009",
+                "name": "Seasonal performance verification — Controls — Electrical Power Monitoring (EPMS)",
+                "system": "Controls — Electrical Power Monitoring (EPMS)",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-010",
+                "name": "Seasonal performance verification — Fire Protection — Detection & Suppression",
+                "system": "Fire Protection — Detection & Suppression",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              },
+              {
+                "id": "L5-011",
+                "name": "Seasonal performance verification — Security — Access Control & CCTV",
+                "system": "Security — Access Control & CCTV",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Facility operational for 3+ months"
+                ]
+              }
+            ]
+          }
+        ],
+        "total_duration_weeks": 133,
+        "total_test_procedures": 77,
+        "critical_milestones": [
+          {
+            "name": "Commissioning Authority Engagement",
+            "phase": "Pre-L1",
+            "description": "CxA engaged and commissioning plan approved by owner"
+          },
+          {
+            "name": "All Systems Startup Complete",
+            "phase": "L2",
+            "description": "All major systems started and point-to-point verified"
+          },
+          {
+            "name": "Functional Performance Complete",
+            "phase": "L3",
+            "description": "All individual systems pass functional performance testing"
+          },
+          {
+            "name": "IST Complete — Load Bank Test",
+            "phase": "L4",
+            "description": "Full load bank test at design capacity with all systems integrated"
+          },
+          {
+            "name": "Concurrent Maintenance Demo",
+            "phase": "L4",
+            "description": "Successful demonstration of maintenance on any component without IT impact"
+          },
+          {
+            "name": "Beneficial Occupancy / IT Load Migration",
+            "phase": "Post-L4",
+            "description": "Facility cleared for IT equipment installation and load migration"
+          }
+        ],
+        "recommendations": [
+          "For facilities above 2 MW, consider phased commissioning aligned with construction sequence to avoid schedule delays",
+          "Estimated commissioning duration: 133 weeks with 77 test procedures across 11 systems",
+          "Engage an independent Commissioning Authority (CxA) early in design phase for best results"
+        ]
+      }
+    },
+    {
+      "tool": "dc_generate_commissioning_plan",
+      "args": {
+        "facility_size_kw": 1200,
+        "tier_level": 2,
+        "include_levels": [
+          2,
+          3
+        ],
+        "custom_systems": [
+          "UPS",
+          "CRAH units",
+          "Fire alarm"
+        ]
+      },
+      "output": {
+        "facility_size_kw": 1200,
+        "tier_level": 2,
+        "phases": [
+          {
+            "id": "L2",
+            "name": "Level 2 — Component Verification",
+            "duration_weeks": 4,
+            "description": "Verify individual component installation and startup",
+            "test_procedures": [
+              {
+                "id": "L2-001",
+                "name": "Installation verification — UPS",
+                "system": "UPS",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-001a",
+                "name": "Startup & point-to-point — UPS",
+                "system": "UPS",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-001 complete"
+                ]
+              },
+              {
+                "id": "L2-002",
+                "name": "Installation verification — CRAH units",
+                "system": "CRAH units",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-002a",
+                "name": "Startup & point-to-point — CRAH units",
+                "system": "CRAH units",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-002 complete"
+                ]
+              },
+              {
+                "id": "L2-003",
+                "name": "Installation verification — Fire alarm",
+                "system": "Fire alarm",
+                "estimated_hours": 4,
+                "prerequisites": [
+                  "Equipment installed",
+                  "Power available"
+                ]
+              },
+              {
+                "id": "L2-003a",
+                "name": "Startup & point-to-point — Fire alarm",
+                "system": "Fire alarm",
+                "estimated_hours": 6,
+                "prerequisites": [
+                  "L2-003 complete"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "L3",
+            "name": "Level 3 — System Verification",
+            "duration_weeks": 6,
+            "description": "System-level functional performance testing",
+            "test_procedures": [
+              {
+                "id": "L3-001",
+                "name": "Functional performance test — UPS",
+                "system": "UPS",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-002",
+                "name": "Functional performance test — CRAH units",
+                "system": "CRAH units",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              },
+              {
+                "id": "L3-003",
+                "name": "Functional performance test — Fire alarm",
+                "system": "Fire alarm",
+                "estimated_hours": 8,
+                "prerequisites": [
+                  "L2 complete for this system",
+                  "Test instruments calibrated"
+                ]
+              }
+            ]
+          }
+        ],
+        "total_duration_weeks": 10,
+        "total_test_procedures": 9,
+        "critical_milestones": [
+          {
+            "name": "Commissioning Authority Engagement",
+            "phase": "Pre-L1",
+            "description": "CxA engaged and commissioning plan approved by owner"
+          },
+          {
+            "name": "All Systems Startup Complete",
+            "phase": "L2",
+            "description": "All major systems started and point-to-point verified"
+          },
+          {
+            "name": "Functional Performance Complete",
+            "phase": "L3",
+            "description": "All individual systems pass functional performance testing"
+          }
+        ],
+        "recommendations": [
+          "Estimated commissioning duration: 10 weeks with 9 test procedures across 3 systems",
+          "Engage an independent Commissioning Authority (CxA) early in design phase for best results"
+        ]
+      }
+    },
+    {
+      "tool": "dc_analyze_rack_density",
+      "args": {
+        "rack_count": 200,
+        "avg_kw_per_rack": 40,
+        "floor_area_sqft": 20000,
+        "cooling_type": "air-cooled DX"
+      },
+      "output": {
+        "rack_count": 200,
+        "avg_kw_per_rack": 40,
+        "total_it_load_kw": 8000,
+        "density_classification": "Liquid-cooled",
+        "recommended_cooling": "Direct-to-chip liquid cooling",
+        "watts_per_sqft": 400,
+        "estimated_airflow_per_rack_cfm": 4549,
+        "containment_required": true,
+        "liquid_cooling_recommended": true,
+        "recommendations": [
+          "Direct-to-chip liquid cooling is the primary cooling strategy at this density (GPU/HPC workloads)",
+          "Plan for facility water supply: ~0.5 GPM per kW of liquid-cooled IT load",
+          "Ensure structural loading supports liquid-cooled rack weights (often 2,500-4,000 lbs per rack)",
+          "Floor loading at 400 W/sqft is very high. Verify structural floor capacity (typical: 250 lbs/sqft for raised floor)",
+          "Air-only cooling at this density will require significant overprovisioning. Consider hybrid air+liquid approach"
+        ]
+      }
+    },
+    {
+      "tool": "dc_analyze_rack_density",
+      "args": {
+        "rack_count": 50,
+        "avg_kw_per_rack": 8
+      },
+      "output": {
+        "rack_count": 50,
+        "avg_kw_per_rack": 8,
+        "total_it_load_kw": 400,
+        "density_classification": "Medium density",
+        "recommended_cooling": "Hot/cold aisle containment",
+        "estimated_airflow_per_rack_cfm": 910,
+        "containment_required": true,
+        "liquid_cooling_recommended": false,
+        "recommendations": [
+          "Hot aisle or cold aisle containment is required at this density to prevent hot air recirculation",
+          "Consider in-row cooling units for localized heat rejection"
+        ]
+      }
+    },
+    {
+      "tool": "dc_gpu_cooling_optimizer",
+      "args": {
+        "gpu_count": 512,
+        "gpu_model": "H100",
+        "rack_count": 16,
+        "cooling_type": "direct_liquid",
+        "ambient_temp_f": 75,
+        "pue_target": 1.2
+      },
+      "output": {
+        "gpu_count": 512,
+        "gpu_model": "H100",
+        "gpu_tdp_watts": 700,
+        "total_gpu_load_kw": 358.4,
+        "total_it_load_with_overhead_kw": 412.16,
+        "rack_count": 16,
+        "heat_rejection_per_rack_kw": 25.76,
+        "cooling_type_selected": "direct_liquid",
+        "cooling_strategy_analysis": [
+          {
+            "kw_per_rack": 0,
+            "recommended_type": "air",
+            "description": "Traditional air cooling (CRAH/CRAC + hot/cold aisle containment)",
+            "min_threshold": 0,
+            "max_threshold": 15
+          },
+          {
+            "kw_per_rack": 15,
+            "recommended_type": "rear_door",
+            "description": "Rear-door heat exchangers (between hot/cold aisles)",
+            "min_threshold": 15,
+            "max_threshold": 30
+          },
+          {
+            "kw_per_rack": 30,
+            "recommended_type": "direct_liquid",
+            "description": "Direct-to-chip liquid cooling (at CPU/GPU sockets)",
+            "min_threshold": 30,
+            "max_threshold": 60
+          },
+          {
+            "kw_per_rack": 60,
+            "recommended_type": "immersion",
+            "description": "Full immersion cooling (servers submerged in dielectric fluid)",
+            "min_threshold": 60,
+            "max_threshold": 200
+          }
+        ],
+        "coolant_flow_rate_gpm": 187.5,
+        "cdu_count_required": 2,
+        "chilled_water_capacity_tons": 117.19,
+        "facility_pue_liquid_cooling": 1.15,
+        "facility_pue_air_cooling": 1.5,
+        "annual_facility_energy_cost_liquid_kw": 332168,
+        "annual_facility_energy_cost_air_kw": 433263,
+        "estimated_annual_savings_liquid_vs_air": 101095,
+        "recommendations": [
+          "Liquid cooling deployment achieves PUE of 1.15. Annual facility energy cost: $332,168 vs $433,263 for air cooling. Potential annual savings: $101,095."
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "tool": "dc_gpu_cooling_optimizer",
+      "args": {
+        "gpu_count": 72,
+        "gpu_model": "GB200",
+        "rack_count": 1,
+        "cooling_type": "immersion",
+        "ambient_temp_f": 72,
+        "pue_target": 1.1,
+        "electricity_cost_per_kwh": 0.12
+      },
+      "output": {
+        "gpu_count": 72,
+        "gpu_model": "GB200",
+        "gpu_tdp_watts": 1200,
+        "total_gpu_load_kw": 86.4,
+        "total_it_load_with_overhead_kw": 99.36,
+        "rack_count": 1,
+        "heat_rejection_per_rack_kw": 99.36,
+        "cooling_type_selected": "immersion",
+        "cooling_strategy_analysis": [
+          {
+            "kw_per_rack": 0,
+            "recommended_type": "air",
+            "description": "Traditional air cooling (CRAH/CRAC + hot/cold aisle containment)",
+            "min_threshold": 0,
+            "max_threshold": 15
+          },
+          {
+            "kw_per_rack": 15,
+            "recommended_type": "rear_door",
+            "description": "Rear-door heat exchangers (between hot/cold aisles)",
+            "min_threshold": 15,
+            "max_threshold": 30
+          },
+          {
+            "kw_per_rack": 30,
+            "recommended_type": "direct_liquid",
+            "description": "Direct-to-chip liquid cooling (at CPU/GPU sockets)",
+            "min_threshold": 30,
+            "max_threshold": 60
+          },
+          {
+            "kw_per_rack": 60,
+            "recommended_type": "immersion",
+            "description": "Full immersion cooling (servers submerged in dielectric fluid)",
+            "min_threshold": 60,
+            "max_threshold": 200
+          }
+        ],
+        "coolant_flow_rate_gpm": 45.2,
+        "cdu_count_required": 1,
+        "chilled_water_capacity_tons": 28.25,
+        "facility_pue_liquid_cooling": 1.1,
+        "facility_pue_air_cooling": 1.5,
+        "annual_facility_energy_cost_liquid_kw": 114892,
+        "annual_facility_energy_cost_air_kw": 156671,
+        "estimated_annual_savings_liquid_vs_air": 41779,
+        "recommendations": [
+          "Ultra-high density deployment (99.4 kW/rack). Immersion or advanced liquid cooling strongly recommended to manage thermal density.",
+          "Direct-to-chip liquid cooling required for this density. Ensure CDU sizing and chilled water plant capacity.",
+          "Liquid cooling deployment achieves PUE of 1.1. Annual facility energy cost: $114,892 vs $156,671 for air cooling. Potential annual savings: $41,779.",
+          "GB200 GPUs have high TDP (1200W). Plan for robust power delivery and thermal management. Ensure PDU positioning near racks and adequate coolant supply."
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "tool": "dc_ups_battery_sizing",
+      "args": {
+        "critical_load_kw": 100,
+        "redundancy": "N+1",
+        "runtime_minutes": 15,
+        "battery_type": "VRLA"
+      },
+      "output": {
+        "critical_load_kw": 100,
+        "design_load_kw": 120,
+        "growth_factor": 1.2,
+        "redundancy": "N+1",
+        "runtime_minutes": 15,
+        "ups_efficiency": 0.96,
+        "ups_configuration": {
+          "redundancy_level": "N+1",
+          "modules_required": 2,
+          "module_size_kw": 500,
+          "total_capacity_kw": 1000,
+          "loading_percentage": 12
+        },
+        "battery_configuration": {
+          "battery_type": "VRLA",
+          "cells_or_modules_per_string": 40,
+          "nominal_voltage": 480,
+          "energy_per_unit_wh": 500,
+          "strings_required": 5,
+          "total_battery_energy_kwh": 88.78,
+          "deliverable_energy_kwh": 31.25,
+          "rate_derating_factor": 0.44,
+          "aging_factor": 1.25,
+          "independent_bus_count": 1,
+          "strings_per_bus": 5
+        },
+        "battery_room_footprint": {
+          "battery_type": "VRLA",
+          "total_energy_kwh": 88.78,
+          "sq_ft_per_kwh": 2.5,
+          "estimated_footprint_sqft": 222,
+          "weight_per_kwh_lbs": 60,
+          "estimated_weight_lbs": 5327
+        },
+        "vrla_lifecycle_cost": {
+          "battery_type": "VRLA",
+          "initial_cost_per_kwh": 150,
+          "total_initial_cost": 13317,
+          "replacement_count_ten_years": 2,
+          "replacement_cycles": [
+            4.5,
+            9
+          ],
+          "replacement_cost": 26634,
+          "annual_maintenance_per_kwh": 50,
+          "total_maintenance_ten_years": 44390,
+          "total_cost_of_ownership_ten_years": 84341
+        },
+        "lithium_lifecycle_cost": {
+          "battery_type": "lithium_ion",
+          "initial_cost_per_kwh": 350,
+          "total_initial_cost": 31073,
+          "replacement_count_ten_years": 0,
+          "replacement_cycles": [],
+          "replacement_cost": 0,
+          "annual_maintenance_per_kwh": 15,
+          "total_maintenance_ten_years": 13317,
+          "total_cost_of_ownership_ten_years": 44390
+        },
+        "selected_battery_type": "VRLA",
+        "cost_comparison_analysis": {
+          "vrla_cost_per_kwh_ten_years": 950,
+          "lithium_cost_per_kwh_ten_years": 500,
+          "lithium_savings_ten_years": 39951,
+          "lithium_payback_period_years": 13.3
+        },
+        "recommendations": [
+          "Sizing methodology: constant-power rate derating applied — 44% of nameplate energy usable at 15-min rate (VRLA curve from Power-Sonic PHR-12550 published discharge data; Li-ion curve is a conservative estimate) × 1.25 end-of-life aging factor (IEEE 485 practice) × 1 independent battery bus(es). Verify final sizing against the selected manufacturer's discharge tables — this is a planning estimate, not a construction document.",
+          "UPS loading is only 12.0%. Growth margin is healthy but consider right-sizing to improve efficiency and reduce capital cost.",
+          "VRLA batteries selected. Plan for replacement at 4.5-year intervals. Battery room footprint: 222.0 sq ft."
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "tool": "dc_ups_battery_sizing",
+      "args": {
+        "critical_load_kw": 1500,
+        "redundancy": "2N",
+        "runtime_minutes": 30,
+        "battery_type": "lithium_ion",
+        "ups_efficiency": 0.97,
+        "growth_factor": 1.3,
+        "aging_factor": 1.2
+      },
+      "output": {
+        "critical_load_kw": 1500,
+        "design_load_kw": 1950,
+        "growth_factor": 1.3,
+        "redundancy": "2N",
+        "runtime_minutes": 30,
+        "ups_efficiency": 0.97,
+        "ups_configuration": {
+          "redundancy_level": "2N",
+          "modules_required": 8,
+          "module_size_kw": 500,
+          "total_capacity_kw": 4000,
+          "loading_percentage": 48.8
+        },
+        "battery_configuration": {
+          "battery_type": "lithium_ion",
+          "cells_or_modules_per_string": 15,
+          "nominal_voltage": 480,
+          "energy_per_unit_wh": 5000,
+          "strings_required": 38,
+          "total_battery_energy_kwh": 2772.84,
+          "deliverable_energy_kwh": 1005.15,
+          "rate_derating_factor": 0.87,
+          "aging_factor": 1.2,
+          "independent_bus_count": 2,
+          "strings_per_bus": 19
+        },
+        "battery_room_footprint": {
+          "battery_type": "lithium_ion",
+          "total_energy_kwh": 2772.84,
+          "sq_ft_per_kwh": 0.8,
+          "estimated_footprint_sqft": 2218.3,
+          "weight_per_kwh_lbs": 25,
+          "estimated_weight_lbs": 69321
+        },
+        "vrla_lifecycle_cost": {
+          "battery_type": "VRLA",
+          "initial_cost_per_kwh": 150,
+          "total_initial_cost": 415926,
+          "replacement_count_ten_years": 2,
+          "replacement_cycles": [
+            4.5,
+            9
+          ],
+          "replacement_cost": 831852,
+          "annual_maintenance_per_kwh": 50,
+          "total_maintenance_ten_years": 1386420,
+          "total_cost_of_ownership_ten_years": 2634198
+        },
+        "lithium_lifecycle_cost": {
+          "battery_type": "lithium_ion",
+          "initial_cost_per_kwh": 350,
+          "total_initial_cost": 970494,
+          "replacement_count_ten_years": 0,
+          "replacement_cycles": [],
+          "replacement_cost": 0,
+          "annual_maintenance_per_kwh": 15,
+          "total_maintenance_ten_years": 415926,
+          "total_cost_of_ownership_ten_years": 1386420
+        },
+        "selected_battery_type": "lithium_ion",
+        "cost_comparison_analysis": {
+          "vrla_cost_per_kwh_ten_years": 950,
+          "lithium_cost_per_kwh_ten_years": 500,
+          "lithium_savings_ten_years": 1247778,
+          "lithium_payback_period_years": 13.3
+        },
+        "recommendations": [
+          "Sizing methodology: constant-power rate derating applied — 87% of nameplate energy usable at 30-min rate (VRLA curve from Power-Sonic PHR-12550 published discharge data; Li-ion curve is a conservative estimate) × 1.2 end-of-life aging factor (IEEE 485 practice) × 2 independent battery bus(es). Verify final sizing against the selected manufacturer's discharge tables — this is a planning estimate, not a construction document.",
+          "Dual-bus topology selected. Implement static transfer switches (STS) for seamless redundancy switching. Ensure independent maintenance feeds for fault tolerance.",
+          "Lithium-ion batteries selected. Estimated 10-year cost savings vs VRLA: $1,247,778. Payback period: 13 years.",
+          "Lithium battery room footprint: 2218.3 sq ft (32% reduction vs VRLA). No scheduled replacements required during 10-year lifecycle.",
+          "Extended runtime (30 min) selected. Verify fuel tank capacity and supply contract for sustained operation. Implement battery temperature monitoring and cooling for extended cycles."
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "tool": "dc_reference_lookup",
+      "args": {
+        "category": "tier_requirements"
+      },
+      "output": {
+        "1": {
+          "name": "Tier I — Basic Site Infrastructure",
+          "uptime": 99.671,
+          "annual_downtime_hours": 28.8,
+          "redundancy_power": "N (no redundancy)",
+          "redundancy_cooling": "N (no redundancy)",
+          "distribution_paths": 1,
+          "concurrently_maintainable": false,
+          "fault_tolerant": false,
+          "typical_construction_months": "3-6",
+          "cost_per_kw": "$7,000-$10,000"
+        },
+        "2": {
+          "name": "Tier II — Redundant Site Infrastructure Components",
+          "uptime": 99.741,
+          "annual_downtime_hours": 22.7,
+          "redundancy_power": "N+1",
+          "redundancy_cooling": "N+1",
+          "distribution_paths": 1,
+          "concurrently_maintainable": false,
+          "fault_tolerant": false,
+          "typical_construction_months": "6-10",
+          "cost_per_kw": "$10,000-$15,000"
+        },
+        "3": {
+          "name": "Tier III — Concurrently Maintainable",
+          "uptime": 99.982,
+          "annual_downtime_hours": 1.6,
+          "redundancy_power": "N+1 (min)",
+          "redundancy_cooling": "N+1 (min)",
+          "distribution_paths": 2,
+          "concurrently_maintainable": true,
+          "fault_tolerant": false,
+          "typical_construction_months": "10-18",
+          "cost_per_kw": "$15,000-$22,000"
+        },
+        "4": {
+          "name": "Tier IV — Fault Tolerant",
+          "uptime": 99.995,
+          "annual_downtime_hours": 0.4,
+          "redundancy_power": "2N or 2(N+1)",
+          "redundancy_cooling": "2N or 2(N+1)",
+          "distribution_paths": 2,
+          "concurrently_maintainable": true,
+          "fault_tolerant": true,
+          "typical_construction_months": "18-24",
+          "cost_per_kw": "$22,000-$35,000"
+        }
+      }
+    },
+    {
+      "tool": "dc_reference_lookup",
+      "args": {
+        "category": "tier_requirements",
+        "tier": 3
+      },
+      "output": {
+        "3": {
+          "name": "Tier III — Concurrently Maintainable",
+          "uptime": 99.982,
+          "annual_downtime_hours": 1.6,
+          "redundancy_power": "N+1 (min)",
+          "redundancy_cooling": "N+1 (min)",
+          "distribution_paths": 2,
+          "concurrently_maintainable": true,
+          "fault_tolerant": false,
+          "typical_construction_months": "10-18",
+          "cost_per_kw": "$15,000-$22,000"
+        }
+      }
+    },
+    {
+      "tool": "dc_reference_lookup",
+      "args": {
+        "category": "pue_benchmarks"
+      },
+      "output": {
+        "excellent": {
+          "min": 1,
+          "max": 1.2,
+          "label": "Best-in-class / hyperscale"
+        },
+        "good": {
+          "min": 1.2,
+          "max": 1.4,
+          "label": "Well-designed colocation"
+        },
+        "average": {
+          "min": 1.4,
+          "max": 1.6,
+          "label": "Industry average"
+        },
+        "poor": {
+          "min": 1.6,
+          "max": 2,
+          "label": "Older / poorly optimized facility"
+        },
+        "critical": {
+          "min": 2,
+          "max": 3,
+          "label": "Significant efficiency issues"
+        }
+      }
+    },
+    {
+      "tool": "dc_reference_lookup",
+      "args": {
+        "category": "rack_density"
+      },
+      "output": {
+        "low": {
+          "min": 1,
+          "max": 5,
+          "label": "Low density",
+          "cooling": "Standard CRAH/CRAC"
+        },
+        "medium": {
+          "min": 5,
+          "max": 10,
+          "label": "Medium density",
+          "cooling": "Hot/cold aisle containment"
+        },
+        "high": {
+          "min": 10,
+          "max": 20,
+          "label": "High density",
+          "cooling": "In-row cooling + containment"
+        },
+        "ultra_high": {
+          "min": 20,
+          "max": 40,
+          "label": "Ultra-high density",
+          "cooling": "Rear-door heat exchangers / DLC"
+        },
+        "liquid_cooled": {
+          "min": 40,
+          "max": 200,
+          "label": "Liquid-cooled",
+          "cooling": "Direct-to-chip liquid cooling"
+        }
+      }
+    },
+    {
+      "tool": "dc_reference_lookup",
+      "args": {
+        "category": "commissioning_phases"
+      },
+      "output": [
+        {
+          "id": "L1",
+          "name": "Level 1 — Factory Witness Testing",
+          "typical_duration_weeks": 2,
+          "description": "Witness testing at manufacturer's facility"
+        },
+        {
+          "id": "L2",
+          "name": "Level 2 — Component Verification",
+          "typical_duration_weeks": 4,
+          "description": "Verify individual component installation and startup"
+        },
+        {
+          "id": "L3",
+          "name": "Level 3 — System Verification",
+          "typical_duration_weeks": 6,
+          "description": "System-level functional performance testing"
+        },
+        {
+          "id": "L4",
+          "name": "Level 4 — Integrated Systems Testing",
+          "typical_duration_weeks": 8,
+          "description": "Multi-system integrated testing under simulated load"
+        },
+        {
+          "id": "L5",
+          "name": "Level 5 — Operational Sustainability",
+          "typical_duration_weeks": 52,
+          "description": "Ongoing monitoring and seasonal performance verification"
+        }
+      ]
+    }
+  ]
+}

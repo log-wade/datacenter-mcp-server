@@ -1,6 +1,6 @@
 {
   "name": "datacenter-mcp-server",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Mission-critical data center design & engineering MCP server. Provides cooling load calculations, power redundancy analysis, tier classification assessment, and commissioning workflow tools for AI agents.",
   "main": "dist/index.js",
   "exports": {
@@ -51,7 +51,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
     "express": "^4.21.0",
-    "zod": "^3.24.0"
+    "zod": "~4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

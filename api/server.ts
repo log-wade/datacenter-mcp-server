@@ -54,11 +54,11 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 
 // Health
 app.get("/api/server", (_req: Request, res: Response) => {
-  res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.0.0", tools: 8 });
+  res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.1.2", tools: 8 });
 });
 
 app.get("/health", (_req: Request, res: Response) => {
-  res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.0.0" });
+  res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.1.2" });
 });
 
 // Well-known MCP server card
@@ -66,7 +66,7 @@ app.get("/.well-known/mcp/server-card.json", (_req: Request, res: Response) => {
   res.json({
     name: "datacenter-mcp-server",
     description: "Mission-critical data center engineering MCP server with 8 calculation tools",
-    version: "1.0.0",
+    version: "1.1.2",
     transport: ["streamable-http"],
     url: "/api/server"
   });
@@ -91,7 +91,7 @@ function toolResult(fn: () => unknown) {
 function createServer(): McpServer {
   const server = new McpServer({
     name: "datacenter-mcp-server",
-    version: "1.0.0",
+    version: "1.1.2",
   });
 
   server.registerTool(

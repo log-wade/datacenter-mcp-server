@@ -1,5 +1,6 @@
 // datacenter-mcp-server/src/schemas/cooling.ts
 import { z } from "zod";
+import { MAX_LIGHTING_AREA_SQFT } from "./limits.js";
 
 export const CoolingLoadSchema = z.object({
   it_load_kw: z.number()
@@ -15,7 +16,7 @@ export const CoolingLoadSchema = z.object({
     .default(1.15)
     .describe("Design safety factor applied to cooling capacity (default: 1.15 = 15% margin)"),
   lighting_area_sqft: z.number()
-    .min(0).default(0)
+    .min(0).max(MAX_LIGHTING_AREA_SQFT).default(0)
     .describe("White space floor area in square feet (for lighting/misc heat gain calculation)"),
   include_humidification: z.boolean()
     .default(false)

@@ -65,7 +65,7 @@ function zodFieldToProperty(field: z.ZodTypeAny): JsonSchemaProperty {
   }
 
   if (field instanceof z.ZodDefault) {
-    property.default = field._def.defaultValue();
+    property.default = field._def.defaultValue;
   }
 
   if (unwrapped instanceof z.ZodNumber) {
@@ -86,7 +86,7 @@ function zodFieldToProperty(field: z.ZodTypeAny): JsonSchemaProperty {
     return property;
   }
   if (unwrapped instanceof z.ZodArray) {
-    const itemType = unwrapZodType(unwrapped._def.type as z.ZodTypeAny);
+    const itemType = unwrapZodType(unwrapped.element as z.ZodTypeAny);
     property.type = "array";
     property.items =
       itemType instanceof z.ZodNumber
@@ -97,10 +97,10 @@ function zodFieldToProperty(field: z.ZodTypeAny): JsonSchemaProperty {
     return property;
   }
   if (unwrapped instanceof z.ZodUnion) {
-    const options = unwrapped._def.options as z.ZodTypeAny[];
+    const options = unwrapped.options as z.ZodTypeAny[];
     const literals = options.filter((option) => option instanceof z.ZodLiteral);
     if (literals.length === options.length) {
-      const values = literals.map((literal) => (literal as z.ZodLiteral<unknown>).value);
+      const values = literals.map((literal) => (literal as z.ZodLiteral).value);
       property.type = typeof values[0] === "number" ? "number" : "string";
       property.enum = values;
       return property;

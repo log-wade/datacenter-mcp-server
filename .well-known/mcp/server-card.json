@@ -1,7 +1,7 @@
 {
   "name": "datacenter-mcp-server",
   "description": "Mission-critical data center engineering MCP server. 8 professional calculation tools for cooling loads, power redundancy, GPU thermal optimization, UPS/battery sizing, tier classification, commissioning workflows, rack density analysis, and reference lookup.",
-  "version": "1.0.0",
+  "version": "1.1.2",
   "author": "NextGen Mission Critical",
   "homepage": "https://github.com/log-wade/datacenter-mcp-server",
   "repository": "https://github.com/log-wade/datacenter-mcp-server",

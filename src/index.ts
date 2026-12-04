@@ -44,7 +44,7 @@ import {
 
 const server = new McpServer({
   name: "datacenter-mcp-server",
-  version: "1.0.0",
+  version: "1.1.2",
 });
 
 // ─── Tool: Cooling Load Calculator ─────────────────────────────────────
@@ -221,8 +221,8 @@ Commissioning Levels:
 Args:
   - facility_size_kw (number): Design IT capacity in kW
   - tier_level (number): Target Tier 1-4 (affects test complexity)
-  - include_levels (number[]): Which commissioning levels to include [1,2,3,4,5]
-  - custom_systems (string[]): Optional custom systems list
+  - include_levels (number[]): Which commissioning levels to include [1,2,3,4,5] (max 5 entries)
+  - custom_systems (string[]): Optional custom systems list (max 100 entries, 200 characters each)
 
 Returns structured plan with phases, test procedures, durations, milestones, and recommendations.
 
@@ -500,7 +500,7 @@ async function runHTTP(): Promise<void> {
 
   // Health check endpoint (no auth required)
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.0.0" });
+    res.json({ status: "ok", server: "datacenter-mcp-server", version: "1.1.2" });
   });
 
   // MCP endpoint
